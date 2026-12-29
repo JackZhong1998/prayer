@@ -1,0 +1,65 @@
+{
+  "identifier": "90B8AC7C-270B-4C3A-8C15-459393A2DC49",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_failTransactionsEnabled": false
+  },
+  "subscriptionGroups": [
+    {
+      "id": "71200001",
+      "localizations": [],
+      "name": "Prayer Corner Plus",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "9.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "71200002",
+          "localizations": [
+            {
+              "description": "Full seven-day guided prayer journey",
+              "displayName": "Prayer Corner Plus Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.yuani.tide.roomwhale.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "monthly",
+          "subscriptionGroupID": "71200001",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "59.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "71200003",
+          "localizations": [
+            {
+              "description": "Full seven-day guided prayer journey",
+              "displayName": "Prayer Corner Plus Yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.yuani.tide.roomwhale.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "yearly",
+          "subscriptionGroupID": "71200001",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

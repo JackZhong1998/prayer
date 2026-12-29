@@ -1,0 +1,279 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+        000000000000000000000B03 = {isa = PBXBuildFile; fileRef = 000000000000000000000C03; };
+        000000000000000000000B02 = {isa = PBXBuildFile; fileRef = 000000000000000000000C02; };
+        000000000000000000000B01 = {isa = PBXBuildFile; fileRef = 000000000000000000000C01; };
+        000000000000000000000B00 = {isa = PBXBuildFile; fileRef = 000000000000000000000C00; };
+        000000000000000000000075 = {isa = PBXBuildFile; fileRef = 000000000000000000000074; };
+		000000000000000000000071 /* SkySegSmall.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000067; };
+		000000000000000000000070 /* Skyline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000066; };
+		00000000000000000000006F /* Memory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000065; };
+		00000000000000000000006E /* Atlas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000064; };
+		00000000000000000000001E /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000014 /* App.swift */; };
+		00000000000000000000AA02 /* Devotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000BB02 /* Devotion.swift */; };
+		00000000000000000000AA01 /* Corner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000BB01 /* Corner.swift */; };
+		00000000000000000000AA00 /* Prayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000BB00 /* Prayer.swift */; };
+		00000000000000000000AA05 /* Style.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000BB05 /* Style.swift */; };
+		00000000000000000000AA04 /* GuideService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000BB04 /* GuideService.swift */; };
+		00000000000000000000AA03 /* Membership.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000BB03 /* Membership.swift */; };
+		00000000000000000000001F /* Depth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000015 /* Depth.swift */; };
+		000000000000000000000020 /* Swim.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000016 /* Swim.swift */; };
+		000000000000000000000021 /* Whale.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000017 /* Whale.swift */; };
+		000000000000000000000022 /* Route.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000018 /* Route.swift */; };
+		000000000000000000000042 /* Stage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002C /* Stage.swift */; };
+		000000000000000000000041 /* Companion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002B /* Companion.swift */; };
+		000000000000000000000040 /* Giant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002A /* Giant.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+                00000000000000000000CCAA = {isa = PBXFileReference; lastKnownFileType = text; path = Prayer.storekit; sourceTree = SOURCE_ROOT; };
+        000000000000000000000C03 = {isa = PBXFileReference; lastKnownFileType = image.png; path = LanAtlas.png; sourceTree = "<group>"; };
+        000000000000000000000C02 = {isa = PBXFileReference; lastKnownFileType = file; path = Ocean.meshbin; sourceTree = "<group>"; };
+        000000000000000000000C01 = {isa = PBXFileReference; lastKnownFileType = file; path = Lan.meshbin; sourceTree = "<group>"; };
+        000000000000000000000C00 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Studio.swift; sourceTree = "<group>"; };
+        000000000000000000000074 = {isa = PBXFileReference; lastKnownFileType = text; path = Licenses/SkySegmentation.txt; sourceTree = SOURCE_ROOT; };
+		000000000000000000000067 /* SkySegSmall.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; path = SkySegSmall.mlpackage; sourceTree = "<group>"; };
+		000000000000000000000066 /* Skyline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Skyline.swift; sourceTree = "<group>"; };
+		000000000000000000000065 /* Memory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Memory.swift; sourceTree = "<group>"; };
+		000000000000000000000064 /* Atlas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Atlas.swift; sourceTree = "<group>"; };
+		000000000000000000000004 /* Tide.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Tide.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000014 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		00000000000000000000BB02 /* Devotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Devotion.swift; sourceTree = "<group>"; };
+		00000000000000000000BB01 /* Corner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Corner.swift; sourceTree = "<group>"; };
+		00000000000000000000BB00 /* Prayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Prayer.swift; sourceTree = "<group>"; };
+		00000000000000000000BB05 /* Style.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Style.swift; sourceTree = "<group>"; };
+		00000000000000000000BB04 /* GuideService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideService.swift; sourceTree = "<group>"; };
+		00000000000000000000BB03 /* Membership.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Membership.swift; sourceTree = "<group>"; };
+		000000000000000000000015 /* Depth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Depth.swift; sourceTree = "<group>"; };
+		000000000000000000000016 /* Swim.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swim.swift; sourceTree = "<group>"; };
+		000000000000000000000017 /* Whale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Whale.swift; sourceTree = "<group>"; };
+		000000000000000000000018 /* Route.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Route.swift; sourceTree = "<group>"; };
+		00000000000000000000002C /* Stage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stage.swift; sourceTree = "<group>"; };
+		00000000000000000000002B /* Companion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Companion.swift; sourceTree = "<group>"; };
+		00000000000000000000002A /* Giant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Giant.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		000000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+                00000000000000000000CCAA,
+				000000000000000000000009 /* Tide */,
+				000000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		000000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000004 /* Tide.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		000000000000000000000009 /* Tide */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000014 /* App.swift */,
+				00000000000000000000BB02 /* Devotion.swift */,
+				00000000000000000000BB01 /* Corner.swift */,
+				00000000000000000000BB00 /* Prayer.swift */,
+				00000000000000000000BB05 /* Style.swift */,
+				00000000000000000000BB04 /* GuideService.swift */,
+				00000000000000000000BB03 /* Membership.swift */,
+				000000000000000000000015 /* Depth.swift */,
+				000000000000000000000016 /* Swim.swift */,
+				000000000000000000000017 /* Whale.swift */,
+				000000000000000000000018 /* Route.swift */,
+				00000000000000000000002C /* Stage.swift */,
+		000000000000000000000067 /* SkySegSmall.mlpackage */,
+		000000000000000000000066 /* Skyline.swift */,
+		000000000000000000000065 /* Memory.swift */,
+		000000000000000000000064 /* Atlas.swift */,
+        000000000000000000000C03,
+        000000000000000000000C02,
+        000000000000000000000C01,
+        000000000000000000000C00,
+				00000000000000000000002B /* Companion.swift */,
+				00000000000000000000002A /* Giant.swift */,
+			);
+			path = Tide;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXResourcesBuildPhase section */
+        000000000000000000000076 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000075,000000000000000000000B03,000000000000000000000B02,000000000000000000000B01,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+/* Begin PBXNativeTarget section */
+		000000000000000000000005 /* Tide */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000007 /* Build configuration list for PBXNativeTarget "Tide" */;
+			buildPhases = (
+				000000000000000000000008 /* Sources */,
+                000000000000000000000076,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Tide;
+			productName = Tide;
+			productReference = 000000000000000000000004 /* Tide.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		000000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+			};
+			buildConfigurationList = 000000000000000000000006 /* Build configuration list for PBXProject "Tide" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = 000000000000000000000002;
+			productRefGroup = 000000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				000000000000000000000005 /* Tide */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		000000000000000000000008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000000000000000001E /* App.swift in Sources */,
+				00000000000000000000AA02 /* Devotion.swift in Sources */,
+				00000000000000000000AA01 /* Corner.swift in Sources */,
+				00000000000000000000AA00 /* Prayer.swift in Sources */,
+				00000000000000000000AA05 /* Style.swift in Sources */,
+				00000000000000000000AA04 /* GuideService.swift in Sources */,
+				00000000000000000000AA03 /* Membership.swift in Sources */,
+				00000000000000000000001F /* Depth.swift in Sources */,
+				000000000000000000000020 /* Swim.swift in Sources */,
+				000000000000000000000021 /* Whale.swift in Sources */,
+				000000000000000000000022 /* Route.swift in Sources */,
+				000000000000000000000042 /* Stage.swift in Sources */,
+		000000000000000000000071 /* SkySegSmall.mlpackage in Sources */,
+		000000000000000000000070 /* Skyline.swift in Sources */,
+		00000000000000000000006F /* Memory.swift in Sources */,
+		00000000000000000000006E /* Atlas.swift in Sources */,000000000000000000000B00,
+				000000000000000000000041 /* Companion.swift in Sources */,
+				000000000000000000000040 /* Giant.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		00000000000000000000000C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		00000000000000000000000D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		00000000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+                SWIFT_ACTIVE_COMPILATION_CONDITIONS = "PERSONAL_TEAM";
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = VZSHAQ74YF;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Prayer Corner";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Camera access is used to place your prayer corner in your room. Room tracking is processed on device.";
+                INFOPLIST_KEY_NSMicrophoneUsageDescription = "Speak a prayer or control the guide by voice.";
+                INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Transcribe prayers and commands on this device.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				MARKETING_VERSION = 0.9;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yuani.tide.roomwhale;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		00000000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+                CODE_SIGN_ENTITLEMENTS = Tide/Prayer.entitlements;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = VZSHAQ74YF;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Prayer Corner";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Camera access is used to place your prayer corner in your room. Room tracking is processed on device.";
+                INFOPLIST_KEY_NSMicrophoneUsageDescription = "Speak a prayer or control the guide by voice.";
+                INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Transcribe prayers and commands on this device.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				MARKETING_VERSION = 0.9;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yuani.tide.roomwhale;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		000000000000000000000006 /* Build configuration list for PBXProject "Tide" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000000C /* Debug */,
+				00000000000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000007 /* Build configuration list for PBXNativeTarget "Tide" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000000E /* Debug */,
+				00000000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 000000000000000000000001 /* Project object */;
+}

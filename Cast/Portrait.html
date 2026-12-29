@@ -1,0 +1,16 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小澜 · 面部对照</title>
+<style>
+*{box-sizing:border-box}body{max-width:1320px;padding:3vw;margin:auto;background:#141722;color:#fcf5ee;font:16px system-ui}h1{font-size:clamp(22px,3vw,36px);margin:0 0 1em}main{display:grid;grid-template-columns:1fr 1fr;gap:1.4vw}figure{margin:0}section{aspect-ratio:1;overflow:hidden;border-radius:14px;background:#34334b}img{width:100%;display:block}#art{width:200%;transform:translate(-23.4%,-6.4%)}figcaption{margin-bottom:10px;color:#cfd6f4}nav{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}button{cursor:pointer;color:inherit;border:1px solid #474e64;padding:9px 15px;border-radius:30px;background:none;font:inherit}button[aria-pressed=true]{background:#cedafa;color:#222439}p{color:#a6aec6;font-size:14px}@media(max-width:550px){body{font-size:13px}button{padding:7px 10px}}
+</style>
+<h1>小澜 · 面部对照</h1>
+<main><figure><figcaption>参考原画</figcaption><section><img id="art" src="ArtDirection/Lan.png" alt="原画脸部"></section></figure>
+<figure><figcaption id="label">Blender 新版</figcaption><section><a href="LanDetail.png" id="full"><img id="view" src="LanDetail.png" alt="小澜模型渲染"></a></section></figure></main>
+<nav></nav><p>点右图查看原尺寸。SceneKit 画面来自 Mac 上的 App 模型预览。</p>
+<script>
+const nav=document.querySelector('nav'),label=document.querySelector('#label'),view=document.querySelector('#view'),full=document.querySelector('#full');
+for(const [name,path] of Object.entries({'Blender 新版':'LanDetail','Blender 上版':'Studio/prePortrait/LanDetail','SceneKit 正面':'Front','斜侧面':'ThreeQuarter','侧面':'Profile','眨眼':'Blink','口型':'Talk'})){
+ const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(!nav.children.length));nav.append(b);
+ b.onclick=()=>{for(const btn of nav.children)btn.setAttribute('aria-pressed',String(btn===b));label.textContent=name;view.src=full.href=path+'.png'}
+}
+</script></html>

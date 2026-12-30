@@ -1,1 +1,10 @@
-{"functions":{"api/prayer.mjs":{"maxDuration":60}}}
+{
+  "functions": {
+    "api/prayer.mjs": {
+      "maxDuration": 60
+    }
+  },
+  "regions": [
+    "sin1"
+  ]
+}

@@ -8,10 +8,34 @@ struct RoomCamera: UIViewRepresentable {
 }
 
 @MainActor final class Corner: NSObject, ObservableObject {
+    static let names = ["Candle & Scripture","Cross of Light","Quiet Candle","Cathedral","Wall Cross","Rose Chapel","Golden Cross","Heavenly Window"]
+    static func wall(_ index: Int) -> Bool { [4,6,7].contains(index) }
+    var isWall: Bool { Self.wall(style) }
     enum Phase { case scan, preview, saving, restoring, placed }
-    @Published var phase = Phase.scan
+    private let scanLayer = SCNNode()
+    private var surfaceSince: Date?
+    @Published var phase = Phase.scan {
+        didSet {
+            if phase != .scan && phase != .restoring {
+                scanLayer.childNodes.forEach { $0.removeFromParentNode() }
+            }
+            surfaceSince = nil
+        }
+    }
     @Published var hint = ""
-    @Published var style = UserDefaults.standard.integer(forKey: "corner.style")
+    @Published var style = UserDefaults.standard.integer(forKey: "corner.style") {
+        didSet {
+            guard oldValue != style else { return }
+            build()
+            if Self.wall(oldValue) != isWall && phase != .scan {
+                generation = UUID()
+                phase = .scan
+                altar.isHidden = true
+                hint = isWall ? "Point at a wall." : "Point at a table or the floor."
+            }
+        }
+    }
+    private var draggingObject = false
     let camera = ARSCNView(frame: .zero)
     private let altar = SCNNode()
     private let glow = SCNNode()
@@ -27,7 +51,10 @@ struct RoomCamera: UIViewRepresentable {
         camera.scene = SCNScene()
         camera.autoenablesDefaultLighting = true
         camera.scene.rootNode.addChildNode(altar)
-        camera.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(move)))
+        camera.scene.rootNode.addChildNode(scanLayer)
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(move))
+        pan.maximumNumberOfTouches = 1
+        camera.addGestureRecognizer(pan)
         camera.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(resize)))
         camera.addGestureRecognizer(UIRotationGestureRecognizer(target: self, action: #selector(turn)))
         build()
@@ -35,17 +62,45 @@ struct RoomCamera: UIViewRepresentable {
 
     func build() {
         UserDefaults.standard.set(style, forKey: "corner.style")
+        populate(altar,glow:glow,style:style)
+    }
+
+    private var thumbnails = [Int:UIImage]()
+    func thumbnail(_ index:Int) -> UIImage {
+        if let cached = thumbnails[index] { return cached }
+        let scene = SCNScene()
+        let model = SCNNode()
+        populate(model,glow:SCNNode(),style:index)
+        scene.rootNode.addChildNode(model)
+        let eye = SCNNode()
+        eye.camera = SCNCamera()
+        eye.camera?.usesOrthographicProjection = true
+        eye.camera?.orthographicScale = index >= 6 ? 1.13 : index == 4 ? 0.72 : index >= 3 ? 1.02 : 0.222
+        let y:Float = index >= 6 ? 0 : index == 4 ? -0.17 : index >= 3 ? 0.79 : index == 2 ? 0.06 : 0.115
+        eye.position = SCNVector3(0.14,y+(index >= 3 ? 0.12 : 0.67),2)
+        if index >= 6 { eye.position = SCNVector3(0,0,2) }
+        eye.look(at:SCNVector3(0,y,0))
+        scene.rootNode.addChildNode(eye)
+        let renderer = SCNRenderer(device:MTLCreateSystemDefaultDevice(),options:nil)
+        renderer.scene = scene
+        renderer.pointOfView = eye
+        let image = renderer.snapshot(atTime:0,with:CGSize(width:300,height:300),antialiasingMode:.multisampling2X)
+        thumbnails[index] = image
+        return image
+    }
+
+    private func populate(_ altar:SCNNode, glow:SCNNode, style:Int) {
         altar.childNodes.forEach { $0.removeFromParentNode() }
-        let gold = UIColor(red: 0.94, green: 0.62, blue: 0.24, alpha: 1)
-        let ivory = UIColor(red: 1, green: 0.93, blue: 0.78, alpha: 1)
-        let brass = UIColor(red: 0.83,green: 0.51,blue: 0.19,alpha: 1)
+        let gold = UIColor(Color.champagne)
+        let ivory = UIColor(Color.ivory)
+        let brass = UIColor(red:0.71,green:0.55,blue:0.25,alpha:1)
         @discardableResult func add(_ shape: SCNGeometry, _ color: UIColor, _ x: Float, _ y: Float, _ z: Float) -> SCNNode {
             let node = SCNNode(geometry: shape)
             shape.firstMaterial?.diffuse.contents = color
             if color == gold || color == brass {
                 shape.firstMaterial?.specular.contents = UIColor.white
                 shape.firstMaterial?.shininess = 0.65
-                shape.firstMaterial?.emission.contents = UIColor(red:0.19,green:0.08,blue:0.01,alpha:1)
+                shape.firstMaterial?.emission.contents = UIColor(red:0.14,green:0.10,blue:0.04,alpha:1)
             }
             node.position = SCNVector3(x,y,z)
             altar.addChildNode(node)
@@ -62,10 +117,68 @@ struct RoomCamera: UIViewRepresentable {
         key.light?.intensity = 680
         key.eulerAngles = SCNVector3(-0.6,-0.5,0)
         altar.addChildNode(key)
+        if style == 6 || style == 7 {
+            SacredWall.install(on: altar, window: style == 7, glow: glow)
+            return
+        }
         let walnut = UIColor(red: 0.22,green: 0.105,blue: 0.065,alpha: 1)
-        let leather = UIColor(red: 0.27,green: 0.045,blue: 0.04,alpha: 1)
+        let leather = UIColor(Color.antiqueGold)
         func ring(_ radius: CGFloat,_ wire: CGFloat,_ y: Float) {
             add(SCNTorus(ringRadius:radius,pipeRadius:wire),brass,0,y,0)
+        }
+        if style >= 3 {
+            func beam(_ w: CGFloat,_ h: CGFloat,_ x: Float,_ y: Float,_ z: Float,_ color: UIColor) -> SCNNode {
+                add(SCNBox(width:w,height:h,length:0.025,chamferRadius:0.004),color,x,y,z)
+            }
+            let center: Float = style == 4 ? 0 : 0.86
+            let z: Float = style == 4 ? 0.02 : 0.1
+            for layer in 0...1 {
+                let thickness: CGFloat = layer == 0 ? 0.115 : 0.081
+                let depth = z + Float(layer)*0.026
+                let color = layer == 0 ? brass : (style == 4 ? gold : ivory)
+                _ = beam(thickness,1.15,0,center-0.17,depth,color)
+                _ = beam(0.72,thickness,0,center,depth+0.001,color)
+            }
+            for r: CGFloat in [0.225,0.245] {
+                add(SCNTorus(ringRadius:r,pipeRadius:0.005),gold,0,center,z-0.012).eulerAngles.x = .pi/2
+            }
+            if style != 4 {
+                for bay in -1...1 {
+                    let x = Float(bay)*0.57
+                    let h: Float = bay == 0 ? 1.32 : 1.06
+                    for side: Float in [-1,1] {
+                        let dx = x+side*0.26
+                        add(SCNCylinder(radius:0.033,height:CGFloat(h)),ivory,dx,h/2,0)
+                        for y: Float in [0.05,h-0.04,h] {
+                            add(SCNCylinder(radius:0.05,height:0.036),brass,dx,y,0)
+                        }
+                    }
+                    for n in 0..<24 {
+                        let t = (Float(n)+0.5)*Float.pi/24
+                        beam(0.038,0.044,x+0.26*cos(t),h+0.26*sin(t),0,gold).eulerAngles.z = t
+                    }
+                    if bay != 0 || style == 5 {
+                        let cy = bay == 0 ? h : h-0.23
+                        for n in 0..<12 {
+                            let t = Float(n)*Float.pi/6
+                            let pane = add(SCNSphere(radius:0.046),n.isMultiple(of:2) ? ivory : gold,x+0.135*sin(t),cy+0.135*cos(t),0)
+                            pane.scale = SCNVector3(0.73,1.9,0.21)
+                            pane.eulerAngles.z = -t
+                            pane.geometry?.firstMaterial?.emission.contents = n.isMultiple(of:2) ? UIColor(white:0.28,alpha:1) : UIColor(red:0.32,green:0.22,blue:0.09,alpha:1)
+                            pane.opacity = 0.84
+                        }
+                        add(SCNTorus(ringRadius:0.225,pipeRadius:0.008),gold,x,cy,0).eulerAngles.x = .pi/2
+                    }
+                }
+            }
+            if style == 4 {
+                glow.light = SCNLight()
+                glow.light?.type = .omni
+                glow.light?.intensity = 65
+                glow.position = SCNVector3(0,0,0.3)
+                altar.addChildNode(glow)
+                return
+            }
         }
         let base = add(SCNCylinder(radius:0.155,height:0.014),walnut,0,0.007,0)
         base.geometry?.firstMaterial?.diffuse.contents = Self.wood()
@@ -84,7 +197,7 @@ struct RoomCamera: UIViewRepresentable {
             for radius: CGFloat in [0.054,0.059] {
                 let hoop = add(SCNTorus(ringRadius:radius*CGFloat(size),pipeRadius:0.00085),gold,0,center,-0.103)
                 hoop.eulerAngles.x = .pi/2
-                hoop.geometry?.firstMaterial?.emission.contents = UIColor(red:0.38,green:0.19,blue:0.04,alpha:1)
+                hoop.geometry?.firstMaterial?.emission.contents = UIColor(red:0.32,green:0.24,blue:0.1,alpha:1)
             }
             for i in 0..<48 {
                 let theta = Float(i) * .pi/24
@@ -97,7 +210,7 @@ struct RoomCamera: UIViewRepresentable {
                 let width: CGFloat = (inset ? 0.012 : 0.018)*CGFloat(size)
                 let z: Float = inset ? -0.082 : -0.090
                 let depth: CGFloat = inset ? 0.002 : 0.014
-                let tint = inset ? walnut : brass
+                let tint = inset ? (style == 1 ? ivory : walnut) : gold
                 add(SCNBox(width:width,height:0.205*CGFloat(size),length:depth,chamferRadius:0.0008),tint,0,0.014+0.1025*size,z)
                 add(SCNBox(width:0.122*CGFloat(size),height:width,length:depth,chamferRadius:0.0008),tint,0,center,z+0.0001)
             }
@@ -130,7 +243,7 @@ struct RoomCamera: UIViewRepresentable {
             add(SCNTorus(ringRadius:0.017,pipeRadius:0.002),ivory,x,0.02+h,z)
             add(SCNCylinder(radius:0.0009,height:0.008),walnut,x,0.024+h,z)
             let flame = add(SCNCone(topRadius:0,bottomRadius:0.005,height:0.019),gold,x,0.036+h,z)
-            flame.geometry?.firstMaterial?.emission.contents = UIColor.yellow
+            flame.geometry?.firstMaterial?.emission.contents = UIColor(Color.dawn)
             let heart = add(SCNSphere(radius:0.0048),ivory,x,0.028+h,z)
             heart.geometry?.firstMaterial?.emission.contents = UIColor.white
             flame.runAction(.repeatForever(.sequence([.rotateBy(x:0,y:0,z:0.15,duration:0.39),.rotateBy(x:0,y:0,z:-0.15,duration:0.53)])))
@@ -138,7 +251,7 @@ struct RoomCamera: UIViewRepresentable {
             aura.constraints = [SCNBillboardConstraint()]
             let mat = aura.geometry?.firstMaterial
             mat?.lightingModel = .constant
-            mat?.diffuse.contents = Self.halo(.orange,contact:false)
+            mat?.diffuse.contents = Self.halo(gold,contact:false)
             mat?.blendMode = .add
             mat?.writesToDepthBuffer = false
             aura.runAction(.repeatForever(.sequence([.fadeOpacity(to:0.62,duration:0.68),.fadeOpacity(to:1,duration:0.94)])))
@@ -146,7 +259,7 @@ struct RoomCamera: UIViewRepresentable {
         let x: Float = 0, z: Float = 0.08
         glow.light = SCNLight()
         glow.light?.type = .omni
-        glow.light?.temperature = 2400
+        glow.light?.temperature = 3450
         glow.light?.intensity = 65
         glow.position = SCNVector3(x,0.14,z)
         altar.addChildNode(glow)
@@ -160,7 +273,7 @@ struct RoomCamera: UIViewRepresentable {
         SCNTransaction.commit()
         for _ in 0..<18 {
             let spark = SCNNode(geometry: SCNSphere(radius: 0.002))
-            spark.geometry?.firstMaterial?.emission.contents = UIColor.orange
+            spark.geometry?.firstMaterial?.emission.contents = UIColor(Color.champagne)
             spark.position = SCNVector3(Float.random(in: -0.12...0.12),0.04,Float.random(in: -0.08...0.08))
             altar.addChildNode(spark)
             spark.runAction(.sequence([.moveBy(x: 0,y: 0.25,z: 0,duration: .random(in: 1...3)),.fadeOut(duration: 0.5),.removeFromParentNode()]))
@@ -183,19 +296,67 @@ struct RoomCamera: UIViewRepresentable {
         if ARWorldTrackingConfiguration.supportsFrameSemantics(.personSegmentationWithDepth) {
             config.frameSemantics.insert(.personSegmentationWithDepth)
         }
-        if !reset, let data = try? Data(contentsOf: file),
+        let savedWall = UserDefaults.standard.object(forKey: "corner.savedWall") as? Bool
+        if !reset, (savedWall ?? (style == 4)) == isWall, let data = try? Data(contentsOf: file),
            let map = try? NSKeyedUnarchiver.unarchivedObject(ofClass: ARWorldMap.self, from: data) {
             config.initialWorldMap = map
         }
         started = Date()
         phase = config.initialWorldMap == nil ? .scan : .restoring
-        hint = phase == .scan ? "Slowly scan your bedside table, wall or floor." : "Look around your saved prayer space."
+        hint = phase == .scan ? (isWall ? "Point at a wall." : "Slowly scan your bedside table, wall or floor.") : "Look around your saved prayer space."
         altar.isHidden = true
         camera.session.run(config, options: [.resetTracking,.removeExistingAnchors])
     }
 
+    private func scan(_ frame: ARFrame) {
+        scanLayer.childNodes.forEach { $0.removeFromParentNode() }
+        if let cloud = frame.rawFeaturePoints, !cloud.points.isEmpty {
+            let points = cloud.points.prefix(650).map { SCNVector3($0.x,$0.y,$0.z) }
+            let element = SCNGeometryElement(indices:points.indices.map(Int32.init), primitiveType:.point)
+            element.pointSize = 0.006
+            element.minimumPointScreenSpaceRadius = 2
+            element.maximumPointScreenSpaceRadius = 5
+            let geometry = SCNGeometry(sources:[SCNGeometrySource(vertices:points)],elements:[element])
+            let material = SCNMaterial()
+            material.lightingModel = .constant
+            material.diffuse.contents = UIColor.systemCyan
+            geometry.materials = [material]
+            scanLayer.addChildNode(SCNNode(geometry:geometry))
+        }
+        for plane in frame.anchors.compactMap({ $0 as? ARPlaneAnchor }) where !isWall || plane.alignment == .vertical {
+            let geometry = plane.geometry
+            let points = geometry.vertices.map { SCNVector3($0) }
+            let indices = geometry.triangleIndices
+            let uv = points.map { CGPoint(x:CGFloat($0.x)*10,y:CGFloat($0.z)*10) }
+            let mesh = SCNGeometry(sources:[SCNGeometrySource(vertices:points),SCNGeometrySource(textureCoordinates:uv)],elements:[SCNGeometryElement(indices:indices,primitiveType:.triangles)])
+            let surface = SCNMaterial()
+            surface.isDoubleSided = true
+            surface.lightingModel = .constant
+            surface.diffuse.contents = Self.grid
+            surface.diffuse.wrapS = .repeat
+            surface.diffuse.wrapT = .repeat
+            mesh.materials = [surface]
+            let node = SCNNode(geometry:mesh)
+            node.simdTransform = plane.transform
+            scanLayer.addChildNode(node)
+        }
+    }
+
+    private static let grid = UIGraphicsImageRenderer(size:CGSize(width:64,height:64)).image { ctx in
+        UIColor.systemBlue.withAlphaComponent(0.14).setFill()
+        ctx.fill(CGRect(x:0,y:0,width:64,height:64))
+        UIColor.systemCyan.withAlphaComponent(0.86).setStroke()
+        ctx.cgContext.setLineWidth(1.6)
+        ctx.cgContext.stroke(CGRect(x:0,y:0,width:64,height:64))
+    }
+
     func tick() {
         guard running, let frame = camera.session.currentFrame else { return }
+        if phase == .restoring && Date().timeIntervalSince(started) > 9 {
+            start(reset:true)
+            return
+        }
+        if phase == .scan || phase == .restoring { scan(frame) }
         guard case .normal = frame.camera.trackingState else {
             hint = "Move slowly in good light. Look for familiar details."
             return
@@ -204,6 +365,7 @@ struct RoomCamera: UIViewRepresentable {
         case .restoring:
             guard let anchor = frame.anchors.first(where: { $0.name == "PrayerCorner" }) else { return }
             altar.simdTransform = anchor.transform
+            yaw = atan2(anchor.transform.columns.2.x,anchor.transform.columns.2.z)
             scale = UserDefaults.standard.float(forKey: "corner.scale")
             altar.simdScale = SIMD3(repeating: max(0.4,scale))
             altar.isHidden = false
@@ -219,32 +381,55 @@ struct RoomCamera: UIViewRepresentable {
     }
 
     private func locate(_ point: CGPoint) {
-        guard let query = camera.raycastQuery(from: point, allowing: .existingPlaneGeometry, alignment: .any),
+        guard let query = camera.raycastQuery(from: point, allowing: .existingPlaneGeometry, alignment: isWall ? .vertical : .any),
               let hit = camera.session.raycast(query).first else { return }
+        if phase == .scan {
+            if surfaceSince == nil { surfaceSince = Date() }
+            guard let since = surfaceSince, Date().timeIntervalSince(since) >= 1.25 else { return }
+        }
         let p = hit.worldTransform.columns.3
         altar.simdPosition = SIMD3(p.x,p.y,p.z)
         if let eye = camera.session.currentFrame?.camera.transform.columns.3 {
             yaw = atan2(eye.x-p.x,eye.z-p.z)
-            if hit.targetAlignment == .vertical {
+            if hit.targetAlignment == .vertical && isWall {
+                let normal = hit.worldTransform.columns.1
+                yaw = atan2(normal.x,normal.z)
+                if sin(yaw)*(eye.x-p.x)+cos(yaw)*(eye.z-p.z) < 0 { yaw += .pi }
+            } else if hit.targetAlignment == .vertical {
                 altar.simdPosition += SIMD3(sin(yaw),0,cos(yaw))*0.155*scale
             }
         }
         altar.eulerAngles.y = yaw
         altar.isHidden = false
         phase = .preview
-        hint = "Drag to move · Pinch to resize · Twist to rotate"
+        hint = isWall ? "Drag to move · Pinch to resize" : "Drag to move · Pinch to resize · Twist to rotate"
     }
     @objc private func move(_ g: UIPanGestureRecognizer) {
-        if phase == .preview && g.numberOfTouches == 1 { locate(g.location(in: camera)) }
+        guard phase != .saving else { return }
+        let point = g.location(in: camera)
+        let delta = g.translation(in: camera)
+        if g.state == .began {
+            let origin = CGPoint(x:point.x-delta.x,y:point.y-delta.y)
+            draggingObject = !altar.isHidden && camera.hitTest(origin,options:[.rootNode:altar]).contains {
+                $0.node.name != "portalMask" && (!($0.node.geometry is SCNPlane) || $0.node.name == "opening")
+            }
+        }
+        if draggingObject && (phase == .preview || phase == .placed) {
+            if g.state == .changed { locate(point) }
+        } else if g.state == .ended && abs(delta.x) > 45 && abs(delta.x) > abs(delta.y)*1.4 {
+            style = (style + (delta.x < 0 ? 1 : -1) + Self.names.count) % Self.names.count
+        }
     }
     @objc private func turn(_ g: UIRotationGestureRecognizer) {
-        guard phase == .preview else { return }
+        guard !isWall, phase == .preview || phase == .placed else { return }
+        phase = .preview
         yaw -= Float(g.rotation)
         altar.eulerAngles.y = yaw
         g.rotation = 0
     }
     @objc private func resize(_ g: UIPinchGestureRecognizer) {
-        guard phase == .preview else { return }
+        guard phase == .preview || phase == .placed else { return }
+        phase = .preview
         scale = min(2,max(0.4,scale*Float(g.scale)))
         altar.simdScale = SIMD3(repeating: scale)
         g.scale = 1
@@ -260,6 +445,7 @@ struct RoomCamera: UIViewRepresentable {
         phase = .saving
         hint = "Saving your space…"
         let token = generation
+        let savedWall = isWall
         var pose = simd_float4x4(altar.simdOrientation)
         pose.columns.3 = SIMD4(altar.simdPosition,1)
         camera.session.getCurrentWorldMap { [weak self, pose] map, _ in
@@ -277,6 +463,7 @@ struct RoomCamera: UIViewRepresentable {
                     values.isExcludedFromBackup = true
                     var url = self.file
                     try url.setResourceValues(values)
+                    UserDefaults.standard.set(savedWall,forKey:"corner.savedWall")
                     UserDefaults.standard.set(self.scale,forKey: "corner.scale")
                     self.started = Date()
                     self.hint = "Prayer corner saved in this room."
@@ -325,16 +512,16 @@ private extension Corner {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         return UIGraphicsImageRenderer(size:CGSize(width:512,height:680),format:format).image { ctx in
-            UIColor(red:1,green:0.94,blue:0.8,alpha:1).setFill()
+            UIColor(Color.ivory).setFill()
             ctx.fill(CGRect(x:0,y:0,width:512,height:680))
-            UIColor.brown.setStroke()
+            UIColor(Color.champagne).setStroke()
             ctx.cgContext.stroke(CGRect(x:24,y:24,width:464,height:632),width:2)
             let paragraph = NSMutableParagraphStyle()
             paragraph.alignment = .center
             func write(_ text: String,_ y: CGFloat,_ size: CGFloat) {
                 let font = UIFont(name:"Baskerville",size:size) ?? .systemFont(ofSize:size)
                 (text as NSString).draw(in:CGRect(x:49,y:y,width:414,height:640-y),
-                    withAttributes:[.font:font,.foregroundColor:UIColor(red:0.19,green:0.1,blue:0.045,alpha:1),.paragraphStyle:paragraph])
+                    withAttributes:[.font:font,.foregroundColor:UIColor(Color.prayerInk),.paragraphStyle:paragraph])
             }
             let reading = side < 0 ? Mood.anxiety.reading : Mood.sleep.reading
             write("✦",66,36)
@@ -372,7 +559,7 @@ private extension Corner {
         let edge = SCNGeometry(sources:[SCNGeometrySource(vertices:rim)],elements:[SCNGeometryElement(indices:faces,primitiveType:.triangles)])
         edge.firstMaterial?.isDoubleSided = true
         edge.firstMaterial?.lightingModel = .constant
-        edge.firstMaterial?.diffuse.contents = UIColor(red:0.74,green:0.51,blue:0.24,alpha:1)
+        edge.firstMaterial?.diffuse.contents = UIColor(Color.champagne)
         stack.addChildNode(SCNNode(geometry:edge))
         for layer in 0...4 {
             let node = SCNNode(geometry:geometry.copy() as? SCNGeometry)
@@ -380,7 +567,7 @@ private extension Corner {
             material.isDoubleSided = true
             material.lightingModel = .constant
             if layer == 0 { material.diffuse.contents = leaf(side) }
-            else { material.diffuse.contents = UIColor(red:0.87,green:0.68,blue:0.4,alpha:1) }
+            else { material.diffuse.contents = UIColor(Color.dawn) }
             node.geometry?.materials = [material]
             node.position.y = -0.0017*Float(layer) - 0.0001
             if layer > 0 { node.scale = SCNVector3(1.002,1,1.002) }

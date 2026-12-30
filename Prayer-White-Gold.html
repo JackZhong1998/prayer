@@ -1,0 +1,47 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Prayer Corner · 白金视觉提案</title>
+<style>
+*{box-sizing:border-box}body{margin:5vw auto;padding:0 5%;max-width:1240px;background:#f4f1ea;color:#302A21;font:15px/1.8 system-ui}h1,h2,h3,p{margin:0 0 12px}h1,h2,h3{font-family:Georgia,Songti SC,serif;font-weight:400;line-height:1.25}h1{font-size:clamp(32px,5vw,62px)}h2{font-size:28px;margin-top:42px}h3{font-size:25px}small,b,nav{color:#79591E;font:600 11px/1.6 system-ui;letter-spacing:1.6px}main,section{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:30px}article{display:flex;flex-direction:column;padding:32px 22px 0;background:linear-gradient(#fff,#FCFAF5);border-radius:36px;box-shadow:0 14px 38px #62441712;border:1px solid white;min-height:595px;overflow:hidden}header,nav,footer{display:flex;align-items:center;justify-content:space-between}svg{width:22px;height:22px;color:#79591E;vertical-align:middle}figure{margin:20px 0;text-align:center;background:radial-gradient(ellipse at 50% 38%,#fff 10%,#F6E8C7 47%,#fff8ea 77%,transparent 78%);padding:22px 12px;border-radius:150px 150px 14px 14px}figure svg{width:100%;height:120px}em{font:italic 18px/1.5 Georgia}footer{gap:12px;margin-bottom:20px}strong,aside{display:block;border-radius:28px;text-align:center;padding:12px;font:500 15px system-ui;flex:1}strong{background:linear-gradient(110deg,#F7E6BA,#D7B66B);color:#302A21}aside{border:1px solid #DFCEA7;color:#79591E}nav{margin-top:auto;padding:15px 5px 20px;border-top:1px solid #eadfc8;letter-spacing:0;text-align:center;color:#706656}nav span{width:33%}nav svg{color:inherit;margin-bottom:4px}nav .on{color:#79591E;text-decoration:underline;text-underline-offset:5px}article:nth-child(2){text-align:center;background:radial-gradient(ellipse at top,#F6E8C7,white 68%)}article:nth-child(2) figure{background:none;margin:0;padding:0}article:nth-child(2) figure svg{height:255px}summary{cursor:pointer;font-weight:600;padding:16px 0}details{border-top:1px solid #dbd1bc;padding-bottom:8px}section{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}i{display:block;height:62px;border-radius:10px;margin-bottom:8px}section div{font-size:13px}section code{display:block}div.entry{padding:18px 0;border-bottom:1px solid #ebe2ce}article p{color:#706656;font-size:14px}article h3{margin-top:8px}article small{letter-spacing:1px} @media(max-width:930px){main{grid-template-columns:minmax(0,365px);justify-content:center}}@media print{main{grid-template-columns:repeat(3,1fr)}details{break-inside:avoid}}
+</style>
+<small>PRAYER CORNER　 /　 VISUAL STUDY　 01</small><h1>白昼圣所</h1><p>用象牙白留出空间，用金线勾勒光。三张概念稿沿用现有入口，文案与日记为示例。中图展示无相机背景时的祷告首页。</p>
+<main>
+<article><header><small>MONDAY · JUNE 8</small><u data-i="book"></u></header><h3>Good morning</h3><figure></figure><footer><strong>▷　Listen</strong><aside>Talk</aside><u data-i="heart"></u></footer><h3>A Moment for You</h3><p>Tap for comfort · Hold to breathe</p></article>
+<article><header><u data-i="back"></u><small>PRAYER CORNER</small><u data-i="person"></u></header><figure></figure><h3>A quiet place to pray</h3><p>Take a breath. Come as you are.</p><footer><strong>Begin prayer</strong></footer><small>Set up my prayer corner</small></article>
+<article><header><small>PRAYER JOURNAL</small><u data-i="gear"></u></header><h3>My Story</h3><div class=entry><small>7-DAY JOURNEY　 ·　 DAY 3</small><p style="color:#79591E;font-size:21px;letter-spacing:3px">● — ● — ◉ — ○ — ○ — ○ — ○</p><aside>Continue my journey</aside></div><div class=entry><small>TODAY　 ·　 GRATITUDE</small><h3>For the little things</h3><p>Thank you for a slow morning and a call from home.</p></div><div class=entry><small>YESTERDAY　 ·　 SLEEP</small><h3>Rest for tonight</h3></div></article>
+</main>
+<h2>颜色分工</h2><section></section>
+<p>白与象牙白覆盖约八成界面。浅金只铺光晕和按钮，深金用于可读的文字与线条。暖墨色承担长文。金线只作装饰，重要边界用深金。删除与紧急提示保留暗红 #993B35。</p>
+<h2>图标与版式</h2>
+<p>底栏固定 Today / Pray / My Story，分别用 sun.max、自绘 PrayerMark、book.closed。祷告标记采用修长十字与断开的圆光环。全页只在主视觉展开光芒，底栏缩小时去掉放射线。示意图用矢量线稿，iOS 用 SF Symbols 单色 regular，工具栏 20 pt、底栏 22 pt、触控区至少 44 pt。选中项加短金线和字重，收藏、暂停、停止可保留实心。</p>
+<p>大标题沿用系统衬线 32–36 pt，经文 21–25 pt，操作文字用系统无衬线。页面边距 22–24 pt，段落间距 24–32 pt。只在祷告仪式中居中排版，长文左对齐。主按钮高 52 pt，次操作用文字或细边框。每屏只留一个实金按钮。</p>
+<h2>逐页改动清单</h2>
+<div id="audit"></div>
+<h2>落地顺序</h2>
+<p>① 在 Tide/Style.swift 先拆分背景、卡片、正文、次文、强调、装饰线、按钮和相机前景。把 honey 的调用按用途迁移。统一 crystal、prayerGroup、prayerGlass、GoldButton、SoftButton、PrayerToolbarStyle。iOS 26 玻璃和旧版材质都要有可读底色。</p>
+<p>② 在 Prayer.swift 同步切换根视图及两个 sheet 的深色偏好，检查继承的白字、输入框提示、tint 和按钮状态。Today.swift 的 Horizon 单独改。不要替换用于 mask 的黑色。随后调整 Corner.swift 的材质与扫描反馈。</p>
+<p>③ 验收明暗房间、相机拒绝、无网络、大字号、减少动态效果、降低透明度，以及录音、收藏、禁用、错误与删除状态。以最浅金按钮配深字和最深金按钮配深字分别测对比度。范围为当前 Prayer Corner 启动路径，旧鲸游和桌面 App 图标另计。</p>
+<script>
+const paths={sun:'M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',pray:'M9 20a9 9 0 1 1 6 0M12 6v17M7 11h10',book:'M6 3h13v18H6Q2 21 4 17V5Q4 3 6 3M4 18Q4 16 7 16h12M9 7h6',heart:'M12 21 3 12C-2 4 8 1 12 7 16 1 26 4 21 12Z',back:'M15 4 7 12l8 8',person:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21q0-12 16-6l1 6Z',gear:'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4'}
+const svg=(body,box='0 0 24 24')=>'<svg viewBox="'+box+'" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>'
+const icon=k=>svg('<path d="'+paths[k]+'"/>')
+document.querySelectorAll('u').forEach(e=>e.outerHTML=icon(e.dataset.i))
+document.querySelectorAll('article').forEach((e,i)=>e.insertAdjacentHTML('beforeend','<nav>'+['Today','Pray','My Story'].map((t,j)=>'<span class="'+(i==j?'on':'')+'">'+icon(['sun','pray','book'][j])+'<br>'+t+'</span>').join('')+'</nav>'))
+const rays=Array.from({length:60},(_,i)=>'<path stroke="#B08A40" stroke-width=".75" transform="rotate('+i*6+' 120 120)" d="M120 65V'+(i%5?i%2?48:35:13)+'"/>').join('')
+const f=document.querySelectorAll('figure')
+f[0].innerHTML=svg(rays+'<path d="M82 120a38 38 0 0 1 76 0M22 120h196m-170 8h144m-120 8h96"/>','0 0 240 150')+'<h3>Let the day begin<br>in stillness.</h3><em>“Be still, and know that I am God”</em><br><small>PSALM 46:10 · KJV</small>'
+f[1].innerHTML=svg(rays+'<circle cx="120" cy="120" r="49"/><path stroke-width="3" d="M120 87v110M95 113h50"/><path stroke="#D8BE83" d="M15 220V114Q15 40 120 3Q225 40 225 114V220"/>','0 0 240 240')
+document.querySelector('section').innerHTML=['FCFAF5 象牙白 · 背景','FFFFFF 瓷白 · 卡片','F6E8C7 晨光 · 光晕','D7B66B 香槟金 · 按钮','DFCEA7 淡金 · 分隔','79591E 古金 · 图标','302A21 暖墨 · 正文','706656 灰褐 · 次文'].map(s=>'<div><i style="background:#'+s.slice(0,6)+'"></i>'+s.slice(7)+'<code>#'+s.slice(0,6)+'</code></div>').join('')
+document.querySelector('#audit').innerHTML=`Today 首页与轮播｜Today.swift 的 Horizon 目前有紫、青、粉三组天空。统一象牙白地平线，用太阳高度、云层和金光范围区分卡片。去掉底部黑渐变。History 用 book.pages，收藏保留心形，Listen 为主，Talk 为次。
+Today 舒缓区与 AI 对话｜呼吸球从橙色改为半透明金环。词条选中时用淡金底和深金字。对话深紫底改白，waveform 表示对话，mic 表示录音。录音、转写、离线和隐私说明保持可见。
+Pray 首页、权限与场景选择｜无相机时用 SanctuaryLight 展示拱形与细光。六个场景缩略图移除棕黑圆底，改瓷白底，选中加双金环和名称。相机被拒时保留设置和继续入口。
+扫描、恢复、保存与放置｜SurfaceSearch 青色扫线和 Corner 的蓝青网格改金白双色，增加暗轮廓。取景框保留 viewfinder。明亮墙面上用有底色的提示条，扫描中、保存中、已放置用文字区分。
+六个 AR 场景｜Candle & Scripture 用象牙书页与哑金书角。Cross of Light 用白光金边。Quiet Candle 保留暖焰。Cathedral 的红蓝窗改珍珠白与蜜金。Wall Cross 用拉丝金。Rose Chapel 保留玫瑰窗结构，花瓣改半透明香槟色。保留真实环境与木纹。
+心情、主题与输入｜保留 wind、moon.stars、person.2、sun.max、leaf。选中后保留原图标，右侧加小勾。输入框用瓷白底、暖灰提示和深金焦点框。ListeningMist 的橙紫波纹改白金。
+欢迎、呼吸、经文与邀请｜欢迎页只留一行引导。BreathLight 用空心 flame 和两圈缓动金环。ScriptureLeaf 改白纸、细金顶线，去厚重投影。邀请页简化为文字和一个播放状态。
+带祷、静默、祝福、结束语与记录弹窗｜AR 保持中央通透，顶部工具和底部字幕分区加底，取消整屏黑幕。当前句用暖墨，静默时缩小控制区，祝福时展开一次光环。记录弹窗改浅色，按说话人分段。
+完成与首次保存｜finish 用 sun.horizon 线稿，感想框和保存按钮分层。首次保存改为一枚完成勾与七日刻度，避免重复徽章。跳过与关闭清晰可见。
+My Story 与经文库｜日期和经文出处用深金，日记按时间分组，用细分隔线取代层层卡片。历史、收藏、分享、朗读、上下文分别用书页、书签、分享箭头、扬声器、信息圆标。导出与删除分开。
+七日旅程与明日提醒｜已完成用勾，今天用双环，未来用空圈，锁定用 lock。只突出当天。提醒页用 bell 和浅色时间选择器，跳过用次级文字按钮。
+设置、模拟身份与云账户｜My space 分区白底，开关使用深金。person 和 person.circle 分别配明确身份标签。AI 同意、登录、恢复、数据管理说明用暖墨，系统登录按钮遵循原有样式，删除保留暗红。
+Plus、结账与解锁｜方案选中用深金边、勾与淡金底。价格、试用、模拟说明与免费入口保持可读。失败显示暗红提示，取消返回原选择。解锁只留 checkmark.seal 线稿。
+支持页｜去掉光效与营销装饰。用高对比正文，支持链接带下划线，确保可快速识别。`.split('\n').map((s,i)=>{let [a,b]=s.split('｜');return '<details open><summary>'+String(i+1).padStart(2,'0')+'　'+a+'</summary>'+b+'</details>'}).join('')
+</script></html>

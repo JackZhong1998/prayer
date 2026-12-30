@@ -469,7 +469,7 @@ extension Ocean {
         if line.isEmpty {error?("没有听清，请重试或点「对话」输入文字")}
         else {done?(line)}
     }
-    func start(success:@escaping (String)->Void, failure:@escaping (String)->Void) {
+    func start(pauseLength: Double = 1.55, limit: Double = 12, emptyAfter: Double? = nil, success:@escaping (String)->Void, failure:@escaping (String)->Void) {
         stop()
         guard let recognizer,recognizer.supportsOnDeviceRecognition else {
             failure("本机暂不支持中文离线识别，请点「对话」输入文字");return
@@ -482,13 +482,16 @@ extension Ocean {
             guard permission == .authorized else {failure("请允许语音识别，或点「对话」输入文字");return}
             let allowed=await AVAudioApplication.requestRecordPermission()
             guard allowed else {failure("请允许麦克风权限，或点「对话」输入文字");return}
+            for _ in 0..<20 where UIApplication.shared.applicationState == .inactive {
+                try? await Task.sleep(for:.milliseconds(100))
+            }
             guard let self, self.token==id, UIApplication.shared.applicationState == .active else {
                 failure("授权完成后请再点一次语音对话");return
             }
-            self.begin(recognizer,success:success,failure:failure)
+            self.begin(recognizer,pauseLength:pauseLength,limit:limit,emptyAfter:emptyAfter,success:success,failure:failure)
         }
     }
-    private func begin(_ recognizer:SFSpeechRecognizer,success:@escaping (String)->Void, failure:@escaping (String)->Void) {
+    private func begin(_ recognizer:SFSpeechRecognizer,pauseLength:Double,limit:Double,emptyAfter:Double?,success:@escaping (String)->Void, failure:@escaping (String)->Void) {
         let id=token
         result=success;fail=failure;active=true;text=""
         do {
@@ -509,6 +512,7 @@ extension Ocean {
             task=recognizer.recognitionTask(with:req) { [weak self] answer,error in
                 let phrase=answer?.bestTranscription.formattedString
                 let ended=answer?.isFinal == true || error != nil
+                let noSpeech = (error as NSError?)?.code == 1110
                 DispatchQueue.main.async {
                     guard let self,self.token==id else {return}
                     if let phrase,!phrase.isEmpty {
@@ -516,12 +520,24 @@ extension Ocean {
                         self.silence?.cancel()
                         let work=DispatchWorkItem { [weak self] in if self?.token==id {self?.finish()} }
                         self.silence=work
-                        DispatchQueue.main.asyncAfter(deadline:.now()+1.55,execute:work)
+                        DispatchQueue.main.asyncAfter(deadline:.now()+pauseLength,execute:work)
                     }
-                    if ended { self.finish() }
+                    if ended {
+                        if emptyAfter != nil && noSpeech && self.text.isEmpty {
+                            self.stop()
+                            success("")
+                        } else { self.finish() }
+                    }
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline:.now()+12) { [weak self] in if self?.token==id {self?.finish()} }
+            if let emptyAfter {
+                DispatchQueue.main.asyncAfter(deadline:.now()+emptyAfter) { [weak self] in
+                    guard let self, self.token == id, self.text.isEmpty else { return }
+                    self.stop()
+                    success("")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline:.now()+limit) { [weak self] in if self?.token==id {self?.finish()} }
         } catch {stop();failure("录音暂时不可用，请点「对话」输入文字")}
     }
 }
@@ -539,5 +555,395 @@ extension Ocean {
             if text.contains("过来"),let f=self.ocean.session.currentFrame {self.comeCloser(f)}
             else {self.stage.answer(text)}
         },failure:{ [weak self] reason in self?.stage.caption(reason,seconds:4) })
+    }
+}
+
+// The tap stays attached across speech recognition tasks and narration.
+private final class PrayerAudioFeed: @unchecked Sendable {
+    private let lock = NSLock()
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var gate = PrayerSilenceGate()
+    private var lead = [AVAudioPCMBuffer]()
+    private var lastVoice = 0.0
+    var silenceDuration: Double {
+        lock.lock()
+        defer { lock.unlock() }
+        return ProcessInfo.processInfo.systemUptime - lastVoice
+    }
+    func replace(_ next:SFSpeechAudioBufferRecognitionRequest?) {
+        lock.lock()
+        let previous = request
+        request = next
+        if next == nil {
+            gate = PrayerSilenceGate()
+            lead.removeAll()
+        }
+        lock.unlock()
+        previous?.endAudio()
+    }
+    func append(_ buffer: AVAudioPCMBuffer) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let request, buffer.frameLength > 0 else { return }
+        guard let samples = buffer.floatChannelData?[0] else { request.append(buffer); return }
+        let count = Int(buffer.frameLength)
+        let duration = Double(count) / buffer.format.sampleRate
+        var power = 0.0
+        for i in 0..<count { power += Double(samples[i] * samples[i]) }
+        let action = gate.consume(rms:sqrt(power/Double(count)),seconds:duration)
+        if gate.hearingVoice { lastVoice = ProcessInfo.processInfo.systemUptime }
+        switch action {
+        case .hold:
+            // Copy the brief lead-in because the audio engine reuses its tap buffers.
+            guard let copy = AVAudioPCMBuffer(pcmFormat:buffer.format,frameCapacity:buffer.frameLength) else { return }
+            copy.frameLength = buffer.frameLength
+            for c in 0..<Int(buffer.format.channelCount) {
+                copy.floatChannelData?[c].update(from:buffer.floatChannelData![c],count:count)
+            }
+            lead.append(copy)
+            if lead.count > min(32,Int(ceil(0.18/duration))) { lead.removeFirst() }
+        case .open:
+            for prior in lead { request.append(prior) }
+            lead.removeAll(keepingCapacity:true)
+            request.append(buffer)
+        case .pass:
+            request.append(buffer)
+        }
+    }
+}
+
+// All inference and model loading run on this serial queue, never on the audio tap.
+private final class LiveEnglish: @unchecked Sendable {
+    private static let queue = DispatchQueue(label:"prayer.live-english",qos:.userInitiated)
+    private static let model:OpaquePointer? = {
+        guard let path = Bundle.main.resourceURL?.appendingPathComponent("EnglishASR") else { return nil }
+        let names = ["encoder.onnx","decoder.onnx","joiner.onnx","tokens.txt"].map { path.appendingPathComponent($0).path }
+        guard names.allSatisfy({ FileManager.default.fileExists(atPath:$0) }) else { return nil }
+        return PrayerRecognizer(names[0],names[1],names[2],names[3])
+    }()
+    static func warm() { queue.async { _ = model } }
+    private var stream:OpaquePointer?
+    // One speculative endpoint per turn. The live decoder remains untouched
+    // so a mid-sentence breath can never discard the rest of the utterance.
+    private var probe:OpaquePointer?
+    private var proposed:String?
+    private let preview:@MainActor (String?)->Void
+    private var gate = PrayerSilenceGate()
+    private var silence = 0.0
+    private var inputRate:Int32 = 16000
+    private var primed = false
+    private var voiced = false
+    private var closed = false
+    private var last = ""
+    private let deliver:@MainActor (String,Bool)->Void
+    init(early:Bool, preview:@escaping @MainActor (String?)->Void,
+         deliver:@escaping @MainActor (String,Bool)->Void) {
+        self.preview = preview
+        self.deliver = deliver
+        Self.queue.async {
+            if let model = Self.model {
+                self.stream = SherpaOnnxCreateOnlineStream(model)
+                if early { self.probe = SherpaOnnxCreateOnlineStream(model) }
+            }
+            if self.stream == nil { self.publish("",true) }
+        }
+    }
+    deinit {
+        if let stream { SherpaOnnxDestroyOnlineStream(stream) }
+        if let probe { SherpaOnnxDestroyOnlineStream(probe) }
+    }
+    func accept(_ audio:AVAudioPCMBuffer) {
+        guard let channel=audio.floatChannelData?[0],audio.frameLength>0 else { return }
+        let samples=Array(UnsafeBufferPointer(start:channel,count:Int(audio.frameLength)))
+        let rate=Int32(audio.format.sampleRate)
+        Self.queue.async { self.consume(samples,rate:rate) }
+    }
+    func finish() { Self.queue.async { self.flush() } }
+    private func consume(_ samples:[Float],rate:Int32) {
+        guard !closed,let stream else { return }
+        if !primed {
+            // Supply left context even when speech starts in the very first frame.
+            let lead = [Float](repeating:0,count:Int(rate)/25)
+            SherpaOnnxOnlineStreamAcceptWaveform(stream,rate,lead,Int32(lead.count))
+            if let probe { SherpaOnnxOnlineStreamAcceptWaveform(probe,rate,lead,Int32(lead.count)) }
+            primed=true
+        }
+        inputRate=rate
+        let seconds = Double(samples.count)/Double(rate)
+        let power = samples.reduce(0.0) { $0 + Double($1*$1) }
+        _ = gate.consume(rms:sqrt(power/Double(samples.count)),seconds:seconds)
+        if gate.hearingVoice {
+            voiced=true
+            silence=0
+            if proposed != nil {
+                proposed=nil
+                DispatchQueue.main.async { self.preview(nil) }
+            }
+        } else if voiced { silence += seconds }
+        SherpaOnnxOnlineStreamAcceptWaveform(stream,rate,samples,Int32(samples.count))
+        decode(false)
+        if let probe, let model=Self.model {
+            SherpaOnnxOnlineStreamAcceptWaveform(probe,rate,samples,Int32(samples.count))
+            let inspect = silence >= 0.10 && last.split(separator:" ").count >= 2
+            if inspect { pad(probe) }
+            while SherpaOnnxIsOnlineStreamReady(model,probe) != 0 {
+                SherpaOnnxDecodeOnlineStream(model,probe)
+            }
+            if inspect {
+                let words = transcript(probe)
+                SherpaOnnxDestroyOnlineStream(probe)
+                self.probe = nil
+                if !unfinished(words), words.split(separator:" ").count >= 3 {
+                    proposed=words
+                    DispatchQueue.main.async { self.preview(words) }
+                }
+            }
+        }
+        let threshold = unfinished(last) ? 0.85 : 0.48
+        if silence >= threshold && !last.isEmpty { flush() }
+    }
+    private func unfinished(_ words:String) -> Bool {
+        let ending = words.split(separator:" ").last.map { $0.lowercased() } ?? ""
+        return ["and","to","a","the","but","or","because","my","i","feel","with","for","that","about","an","of","in"].contains(ending)
+    }
+    private func pad(_ stream:OpaquePointer) {
+        let tail = [Float](repeating:0,count:Int(inputRate)*4/5)
+        SherpaOnnxOnlineStreamAcceptWaveform(stream,inputRate,tail,Int32(tail.count))
+        SherpaOnnxOnlineStreamInputFinished(stream)
+    }
+    private func flush() {
+        guard !closed,let stream else { return }
+        pad(stream)
+        closed=true
+        decode(true)
+    }
+    private func decode(_ final:Bool) {
+        guard let model=Self.model,let stream else { return }
+        var changed=false
+        while SherpaOnnxIsOnlineStreamReady(model,stream) != 0 {
+            SherpaOnnxDecodeOnlineStream(model,stream)
+            changed=true
+        }
+        guard changed || final else { return }
+        let text = transcript(stream)
+        if final || last != text { last=text; publish(text,final) }
+    }
+    private func transcript(_ stream:OpaquePointer) -> String {
+        guard let model=Self.model,let result=SherpaOnnxGetOnlineStreamResult(model,stream) else { return "" }
+        defer { SherpaOnnxDestroyOnlineRecognizerResult(result) }
+        let raw=String(cString:result.pointee.text).trimmingCharacters(in:.whitespacesAndNewlines)
+        let normalized = raw.lowercased().replacingOccurrences(of:"\\bto morrow\\b",with:"tomorrow",options:.regularExpression)
+            .replacingOccurrences(of:"\\bi\\b",with:"I",options:.regularExpression)
+        return normalized.prefix(1).uppercased() + normalized.dropFirst()
+    }
+    private func publish(_ text:String,_ final:Bool) {
+        DispatchQueue.main.async { self.deliver(text,final) }
+    }
+}
+
+@MainActor final class PrayerListener: ObservableObject {
+    private var engine = AVAudioEngine()
+    private let feed = PrayerAudioFeed()
+    private var recognizer: SFSpeechRecognizer?
+    private var task: SFSpeechRecognitionTask?
+    private var generation = UUID()
+    private var segment = UUID()
+    private var retries = 0
+    private var settle: Task<Void,Never>?
+    private var renewal: Task<Void,Never>?
+    private var onWords: ((String)->Void)?
+    private var onFailure: ((String)->Void)?
+    private var installed = false
+    private var started = false
+    @Published private(set) var active = false
+    @Published private(set) var partial = ""
+    var freePrayer = false
+    var conversational = false
+    var onCandidate:((String?)->Void)?
+    private var english:LiveEnglish?
+    func warmVoiceChat() { LiveEnglish.warm() }
+    private func openEnglish() -> LiveEnglish {
+        let key = generation
+        let reader = LiveEnglish(early:onCandidate != nil,preview:{ [weak self] words in
+            guard let self, self.generation == key, self.started else { return }
+            self.onCandidate?(words)
+        }) { [weak self] text,final in
+            guard let self, self.generation == key, self.started else { return }
+            self.partial = text
+            if final {
+                if text.isEmpty { self.fail("No speech detected. Try again.") }
+                else { self.onWords?(text) }
+            }
+        }
+        english = reader
+        return reader
+    }
+    var composing = false
+    private var dictation = PrayerDictation()
+    private let recognitionQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 1
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+
+    func start(words:@escaping (String)->Void, failure:@escaping (String)->Void) {
+        guard !started else { return }
+        started = true
+        onWords = words
+        onFailure = failure
+        let id = generation
+        Task {
+            let permission = await AVAudioApplication.requestRecordPermission()
+            guard generation == id else { return }
+            guard permission else { fail("Allow microphone access in Settings to speak."); return }
+            if !conversational {
+                let auth = await withCheckedContinuation { c in
+                    SFSpeechRecognizer.requestAuthorization { c.resume(returning:$0) }
+                }
+                guard generation == id else { return }
+                guard auth == .authorized else { fail("Allow speech recognition in Settings to speak."); return }
+                recognizer = ["en-US","en-GB","en-AU"].compactMap { SFSpeechRecognizer(locale:Locale(identifier:$0)) }.first { $0.supportsOnDeviceRecognition }
+                guard recognizer != nil else { fail("English dictation is unavailable. Enable English dictation in Keyboard settings."); return }
+            }
+            do {
+                let session = AVAudioSession.sharedInstance()
+                try session.setCategory(.playAndRecord,mode:.voiceChat,options:[.defaultToSpeaker,.allowBluetoothHFP])
+                try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+                try? session.setPreferredIOBufferDuration(0.01)
+                try session.setActive(true)
+                let input = engine.inputNode
+                try input.setVoiceProcessingEnabled(true)
+                input.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking:false,duckingLevel:.min)
+                let format = input.outputFormat(forBus:0)
+                guard format.sampleRate > 0, format.channelCount > 0 else { throw URLError(.cannotOpenFile) }
+                let live = conversational ? openEnglish() : nil
+                input.installTap(onBus:0,bufferSize:512,format:nil) { [feed] buffer,_ in
+                    if let live { live.accept(buffer) } else { feed.append(buffer) }
+                }
+                installed = true
+                engine.prepare()
+                recognizer?.queue = recognitionQueue
+                active = true
+                if !conversational { recognize() }
+                try engine.start()
+                #if PRAYER_REHEARSAL
+                print("CHECK microphone engine running",format.sampleRate)
+                #endif
+            } catch {
+                #if PRAYER_REHEARSAL
+                print("CHECK microphone error",error)
+                #endif
+                fail("Audio input is busy. Check the microphone route and try again.")
+            }
+        }
+    }
+
+    private func recognize() {
+        guard active, let recognizer else { return }
+        segment = UUID()
+        let key = segment
+        task?.cancel()
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        dictation = PrayerDictation()
+        request.taskHint = .dictation
+        request.requiresOnDeviceRecognition = true
+        request.shouldReportPartialResults = true
+        request.contextualStrings = ["Amen","Send prayer","Let me pray","Resume","Repeat"]
+        feed.replace(request)
+        task = recognizer.recognitionTask(with:request) { [weak self] result,error in
+            let words = result?.bestTranscription.formattedString
+            let ended = result?.isFinal == true || error != nil
+            let code = (error as NSError?)?.code
+            Task(priority:.userInitiated) { @MainActor in
+                guard let self, self.segment == key else { return }
+                if let full = words, !full.isEmpty {
+                    let words = self.dictation.update(full)
+                    self.partial = words
+                    self.retries = 0
+                    self.settle?.cancel()
+                    let command = ["pause","resume","next","repeat","amen","send prayer"].contains(PrayerSpeech.normalized(words))
+                    let wait = (command || self.composing) ? 0.45 : self.freePrayer ? 4.0 : self.conversational ? 0.9 : 2.2
+                    self.settle = Task {
+                        try? await Task.sleep(for:.seconds(wait))
+                        // Allow speech to continue, but bound the wait in noisy rooms.
+                        for _ in 0..<20 {
+                            guard !Task.isCancelled, self.segment == key else { return }
+                            if !self.composing || self.feed.silenceDuration >= (command ? 0.45 : 0.95) { break }
+                            try? await Task.sleep(for:.milliseconds(100))
+                        }
+                        guard !Task.isCancelled, self.segment == key else { return }
+                        self.finish()
+                    }
+                }
+                if ended {
+                    if let code, code != 1110 && code != 216 {
+                        self.retries += 1
+                        #if PRAYER_REHEARSAL
+                        print("CHECK recognition error",code)
+                        #endif
+                        if self.retries > 3 { self.fail("Speech recognition is unavailable. Try again or type your prayer."); return }
+                    }
+                    self.finish()
+                }
+            }
+        }
+        renewal?.cancel()
+        renewal = Task {
+            try? await Task.sleep(for:.seconds(50))
+            if !Task.isCancelled && segment == key { finish() }
+        }
+    }
+
+    func acceptEdit() {
+        dictation.acceptEdit()
+        partial = ""
+    }
+
+    func takePartial() -> String {
+        guard active else { return "" }
+        let words = partial
+        partial = ""
+        settle?.cancel()
+        recognize()
+        return words
+    }
+
+    func finish() {
+        if let english { english.finish(); return }
+        let words = takePartial()
+        if !words.isEmpty { onWords?(words) }
+    }
+
+    private func fail(_ message:String) {
+        let report = onFailure
+        stop()
+        report?(message)
+    }
+
+    func stop() {
+        guard started else { return }
+        started = false
+        generation = UUID()
+        segment = UUID()
+        settle?.cancel()
+        renewal?.cancel()
+        english = nil
+        onCandidate = nil
+        feed.replace(nil)
+        task?.cancel()
+        task = nil
+        if installed {
+            engine.stop()
+            engine.inputNode.removeTap(onBus:0)
+            installed = false
+            engine = AVAudioEngine()
+        }
+        onWords = nil
+        onFailure = nil
+        retries = 0
+        partial = ""
+        active = false
+        try? AVAudioSession.sharedInstance().setCategory(.playback,mode:.spokenAudio)
     }
 }

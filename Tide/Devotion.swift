@@ -46,6 +46,7 @@ struct PrayerEntry: Identifiable, Codable {
     var reflection: String?
     var plan: JourneyPlan?
     var journeyDay: Int?
+    var conversation: Bool?
 
     static func needsSupport(_ text: String) -> Bool {
         let line = text.lowercased().replacingOccurrences(of: "’",with: "'")
@@ -110,5 +111,153 @@ extension Diary {
     }
     var journey: JourneyPlan {
         entries.compactMap(\.plan).first(where: { $0.valid }) ?? .standard
+    }
+}
+
+extension Diary {
+    mutating func enrollFirstPrayer() -> Bool {
+        guard entries.count == 1, entries[0].journeyDay == nil else { return false }
+        entries[0].journeyDay = 1
+        entries[0].plan = .standard
+        return true
+    }
+}
+
+extension JourneyPlan {
+    static func local(_ mood: Mood, _ intention: String) -> JourneyPlan {
+        let interview = intention.localizedCaseInsensitiveContains("interview")
+        let topics: [String]
+        switch mood {
+        case .sleep: topics = ["Set down the day","Quiet racing thoughts","Rest after waking","Comfort in loneliness","A moment of stillness","A gentle bedtime ritual","Remember moments of rest"]
+        case .relationships: topics = ["Name the hurt","Listen with patience","Notice boundaries","Ask for wisdom","Choose kindness","Take a gentle step","Look back with grace"]
+        case .gratitude: topics = ["Notice a gift","Remember kindness","Give thanks for provision","Find a small joy","Share what you have","Thank someone","Gather the week’s gifts"]
+        case .silence: topics = ["Arrive in silence","Make room for grief","Breathe slowly","Rest in stillness","Listen quietly","Pause without answers","Close the week gently"]
+        case .anxiety: topics = interview ? ["Calm before the interview","Courage for the conversation","Waiting without guessing","Your worth beyond results","Making space for rest","The next small step","Remember your courage"] : standard.titles
+        }
+        return JourneyPlan(titles:topics,prayers:standard.prayers,memory:intention.isEmpty ? "Seven days of prayer · " + mood.rawValue : "A week of prayer for “" + String(intention.prefix(130)).replacingOccurrences(of:"\n",with:" ") + "”")
+    }
+}
+
+enum PrayerSpeech {
+    static func normalized(_ words: String) -> String {
+        words.lowercased().split { !$0.isLetter }.joined(separator: " ")
+    }
+
+    static func isReadAlong(_ words: String, line: String) -> Bool {
+        let spoken = normalized(words).split(separator:" ")
+        guard spoken.count >= 3 else { return false }
+        let expected = Set(normalized(line).split(separator:" "))
+        return spoken.filter(expected.contains).count * 5 >= spoken.count * 4
+    }
+
+    static func endsPrayer(_ words: String) -> Bool {
+        let text = normalized(words)
+        return text == "amen" || text.hasSuffix(" amen")
+    }
+
+    static func feeling(_ words: String, fallback: Mood) -> Mood {
+        let text = " " + normalized(words) + " "
+        let groups: [(Mood,[String])] = [
+            (.silence, ["silence","quiet prayer","no words"]),
+            (.sleep, ["sleep","insomnia","exhausted","tired","rest tonight"]),
+            (.relationships, ["argument","argued","fighting","marriage","forgive","relationship","conflict"]),
+            (.anxiety, ["afraid","worried","anxious","interview","scared","anxiety"]),
+            (.gratitude, ["thank","thanks","thankful","grateful","gratitude","blessing"])
+        ]
+        return groups.first { _, keys in keys.contains { text.contains(" " + $0 + " ") } }?.0 ?? fallback
+    }
+
+    static func welcome(_ mood: Mood, words: String) -> String {
+        if words.isEmpty { return "You don’t need to find the right words. Let’s be still together." }
+        if normalized(words).contains("interview") {
+            return "That interview matters to you. You don’t have to know how it will go to bring it to God."
+        }
+        switch mood {
+        case .gratitude: return "Let’s linger with that gift for a moment, and give thanks."
+        case .sleep: return "There’s room here to rest. Let’s set down what can wait until tomorrow."
+        case .relationships: return "Relationships can be tender. Let’s bring both the hurt and the hope to God."
+        case .silence: return "We can leave some space for what’s hard to say."
+        case .anxiety: return "Thank you for sharing that. Let’s bring what’s on your heart to God, one breath at a time."
+        }
+    }
+}
+
+// One gain per utterance, ignoring long silent gaps. Never ride the gain between syllables.
+enum PrayerLevel {
+    static func speechRMS(_ samples: [Float]) -> Float {
+        var energy = 0.0, count = 0
+        for start in stride(from:0,to:samples.count,by:960) {
+            let end = min(start+960,samples.count)
+            var block = 0.0
+            for i in start..<end { block += Double(samples[i] * samples[i]) }
+            if block > 0.0001 * Double(end-start) {
+                energy += block
+                count += end-start
+            }
+        }
+        return Float(sqrt(energy / Double(max(1,count))))
+    }
+
+    static func normalize(_ samples:[Float]) -> [Float] {
+        let gain = min(4,0.115 / max(0.001,speechRMS(samples)))
+        return samples.map { sample in
+            let x = sample * gain
+            let magnitude = abs(x)
+            if magnitude <= 0.70 { return x }
+            let limited = 0.70 + 0.26 * tanhf((magnitude-0.70)/0.26)
+            return x < 0 ? -limited : limited
+        }
+    }
+}
+
+// Silence closes only the ASR gate, never the user's draft.
+struct PrayerSilenceGate {
+    enum Action { case hold, open, pass }
+    private(set) var hearingVoice = false
+    private var tail = 0.0
+    private var floor = 0.0006
+    mutating func consume(rms:Double, seconds:Double) -> Action {
+        let voiced = rms >= min(0.007, max(0.0010, floor * 2.2))
+        hearingVoice = voiced
+        if voiced {
+            let opening = tail == 0
+            tail = 0.55
+            return opening ? .open : .pass
+        }
+        if tail > 0 {
+            tail = max(0,tail-seconds)
+            return .pass
+        }
+        floor += min(1,seconds*2) * (rms-floor)
+        return .hold
+    }
+}
+
+// On-device English dictation revises the entire utterance on every update.
+// Words already edited in the field belong to the user, even if ASR revises them.
+struct PrayerDictation {
+    private var editedCount = 0
+    private var latestCount = 0
+
+    mutating func update(_ words: String) -> String {
+        let tokens = words.split(whereSeparator: { $0.isWhitespace })
+        latestCount = tokens.count
+        guard editedCount > 0 else { return words }
+        return tokens.dropFirst(editedCount).joined(separator:" ")
+    }
+
+    mutating func acceptEdit() {
+        editedCount = latestCount
+    }
+}
+
+enum PrayerDraft {
+    static func join(_ saved:String, _ live:String) -> String {
+        guard !live.isEmpty else { return saved }
+        let space = saved.isEmpty || saved.last?.isWhitespace == true ? "" : " "
+        return saved + space + live
+    }
+    static func canSend(_ value:String) -> Bool {
+        !value.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty
     }
 }

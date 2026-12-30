@@ -72,7 +72,7 @@ struct AccountPanel: View {
     @State private var notice = ""
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "person.crop.circle").font(.system(size: 50)).foregroundStyle(Color.honey)
+            Image(systemName: "person.crop.circle").font(.system(size: 50)).foregroundStyle(Color.antiqueGold)
             Text("Your private space").editorial()
             Text("Backups are optional. Signing out leaves the journal on this device.").font(.callout)
             #if !PERSONAL_TEAM
@@ -84,7 +84,7 @@ struct AccountPanel: View {
                         account.appleID = credential.user
                         notice = ""
                     } else { notice = "Sign-in did not complete." }
-                }.signInWithAppleButtonStyle(.white).frame(height: 50).clipShape(Capsule())
+                }.signInWithAppleButtonStyle(.whiteOutline).frame(height: 50).clipShape(Capsule())
             } else {
                 Button("Sign out") { account.appleID = "" }
             }
@@ -98,7 +98,7 @@ struct SubscriptionPanel: View {
     @ObservedObject var store: Membership
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "sun.horizon.fill").font(.largeTitle).foregroundStyle(Color.honey)
+            Image(systemName: "sun.horizon").font(.largeTitle).foregroundStyle(Color.antiqueGold)
             Text("Prayer Corner Plus").eyebrow()
             Text(store.premium ? "Your journey is open" : "Keep going, one day at a time").editorial()
             Text("Continue days 3–7 with a new intention each day. Your journal and everyday prayers stay free.")
@@ -133,7 +133,8 @@ struct CloudAccount: View {
     @State private var busy = false
     @State private var action = ""
     @State private var confirming = false
-    @AppStorage("guideCloud") private var enabled = false
+    @AppStorage("prayerCloudOptIn") private var enabled = false
+    @AppStorage("todayShareRecent") private var shareRecent = false
     @AppStorage("usePrayerHistory") private var history = false
     var body: some View {
         VStack(spacing: 14) {
@@ -174,6 +175,7 @@ struct CloudAccount: View {
                     guard GuideAPI.store("") else { throw URLError(.cannotCreateFile) }
                     session = nil
                     enabled = false
+                    shareRecent = false
                     history = false
                     return
                 }

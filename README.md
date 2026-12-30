@@ -2,6 +2,21 @@
 
 当前启动入口为 [Prayer.swift](Tide/Prayer.swift)。[PRD](AR-Prayer-PMF-PRD.md) 第 13 节是本版真机验收路径。保留 Tide 工程名、原 Bundle ID 和鲸游源码。使用同一签名安装会更新原应用，祷告数据使用独立文件。
 
+## 首日体验验收
+
+1. 相机放置后可直接祷告。首次保存写入本机日记并计为第 1 天。打开七日计划后点 Continue my journey 进入模拟订阅，或直接选择免费方案。模拟身份入口保留在头像下，无需真实登录。
+2. 年付默认选中，展示 7 天模拟试用及后续价格。月付按月展示。结账可模拟失败、取消和成功。取消返回之前的选择，成功只改变本机模拟权益。无真实扣款、续订或订阅验证。设置可重置模拟身份和权益，不影响日记。
+3. 跳过付费或模拟成功后，选择明日提醒时间或跳过。只有点击提醒时才请求权限。日记、普通祷告、首次回访保持免费。完整旅程从第 2 天起使用模拟 Plus 权益。
+4. 真实体验请用空白测试安装。已有用户重新打开应用不会反复展示首日流程。不要为测试清除真实日记。
+
+## DeepSeek 内测
+
+- Debug 版在设置的 Private AI test pass 输入临时内测凭证并点 Enable AI testing。在情绪页主动打开 DeepSeek voice & journey，方会发送语音、意图和朗读文案。内测凭证与供应商密钥不同，保存在设备钥匙串。Release 不提供此入口。未启用时走本地流程。
+- 项目根目录的 .env.prayer-demo 为本机私有内测凭证，已被 Git 忽略。不得放入 App、提交版本库或发送给其他人。服务器仅存指纹、到期时间和剩余额度。首轮额度共 100 次请求，每次朗读、识别、规划分别计数。凭证失效需重新签发。
+- 首次开始祷告时并行生成计划与播放呼吸引导。完成保存时采用已通过校验的计划，超时、提前结束或失败使用本机主题方案。启用后用 Speak with DeepSeek 录制意图，转写可修改。播放控制命令仍为设备端识别。
+- node Tests/deepseek-live.mjs 在本机用合成样例执行 TTS → ASR → 七日计划，消耗线上额度。node Tests/cloud.mjs 验证模拟授权范围。内测凭证只能访问三项 AI 动作，不能读写云端日记。
+- 从 server 部署到 Vercel。Production 需 SUPABASE_URL、SUPABASE_PUBLISHABLE_KEY、DEEPSEEK_API_KEY。内测仅依赖 202612290002_prayer_demo.sql。202612290001_prayer.sql 用于未来正式账号和备份，不是内测依赖。
+
 ## 真机验收
 
 1. 在支持 ARKit 世界跟踪的 iPhone 上运行 Tide。拒绝相机后应只能进入设置或重试。授权后缓慢扫描有纹理的桌面，拖动、缩放、旋转，点 Place Here。确认保存成功。
@@ -10,13 +25,6 @@
 4. 检查删除单条、清空日记、删除空间分别生效。日记和地图使用 iOS 完整文件保护，排除系统备份。导出的 JSON 为明文，分享前请确认接收方。
 
 运行 `bash Tests/prayer.sh` 验证数据模型。当前仅保存一个房间，重新放置成功后覆盖旧地图。经文及模板为待审核样例，风险提示仅做关键词匹配。尚未实现后台音频。
-
-## 0.9 云端与验收
-
-- 从 server 目录部署。Vercel 项目 prayer-corner-api 的 Production 环境需要 SUPABASE_URL、SUPABASE_PUBLISHABLE_KEY、DEEPSEEK_API_KEY。设置后重新部署。勿将 DeepSeek 密钥添加到 iOS 工程。
-- 在目标 Supabase 执行 [迁移](supabase/migrations/202612290001_prayer.sql)，启用邮箱确认。GET /api/prayer 只检查配置是否存在。用两个邮箱实测备份、恢复和删除的用户隔离。运行 node Tests/cloud.mjs 执行模拟测试。每个已验证账号每天最多 100 次模型及语音请求。
-- 放置后点头像，注册、邮箱确认并登录。备份手动覆盖，退出后本机日记仍在。切换使用者前清空本机记录。设置 → Voice & memory 开启 DeepSeek，可单独允许最近三条记录参与旅程生成。新建 Journey 时调用模型，后续从日记读取。
-- Debug 使用邮箱登录。Release 另含独立 Apple 身份验证，需要对应团队能力，尚未绑定 Supabase。Xcode 选择 Prayer Store Test 运行本地 StoreKit 测试。Tide 使用真实商品目录，需在 App Store Connect 创建与 Prayer.storekit 同 ID 的自动续订商品。前两天免费，第 3 天验证权益，普通祷告始终免费。
 
 ---
 
@@ -120,3 +128,11 @@ swiftc Tide/{Swim,Atlas,Route,Whale}.swift Preview/main.swift -o /tmp/tide-previ
 swiftc Tide/{Swim,Atlas,Route,Whale}.swift Preview/Visit/main.swift -o /tmp/tide-visit && /tmp/tide-visit
 swiftc Tide/{Swim,Atlas,Route,Whale}.swift Preview/Room/main.swift -o /tmp/tide-room && /tmp/tide-room
 ```
+
+### Today voice chat on iOS
+
+Run `Tools/setup-prayer-asr.sh` once after a fresh checkout before building Tide. It verifies the two pinned archives and prepares the iOS libraries under Vendor/PrayerASR and the English model in Tide/EnglishASR. For an offline rebuild set ASR_CACHE to the directory holding ios.tar.bz2 and model.tar.bz2. These generated files are excluded from Git. The app bundles the quantized model (~68 MiB), so no model download occurs on the phone.
+
+Today uses a local streaming English recognizer. Spoken text is submitted to the companion service at the end of a turn. With Faster voice replies enabled the English response is read in sentences by iOS. Disable the toggle in My Story settings for streamed DeepSeek audio. Full guided prayer keeps its separate dictation flow.
+
+Dependencies: [sherpa-onnx 1.12.23](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.12.23), [ONNX Runtime 1.17.1](https://github.com/microsoft/onnxruntime/tree/v1.17.1) and [streaming English Zipformer](https://huggingface.co/Zengwei/icefall-asr-librispeech-streaming-zipformer-2023-05-17).
